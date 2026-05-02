@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Semantic Priming Study</title>
+<style>
+  body { font-family: sans-serif; background:#f5f5f5; margin:0; padding:20px; }
+  .card { background:white; border-radius:8px; padding:20px; max-width:900px; margin:0 auto; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+  h1 { font-size:24px; margin-top:0; }
+  .btn { padding:10px 16px; border:none; border-radius:6px; cursor:pointer; margin-right:8px; }
+  .btn-primary { background:#007acc; color:white; }
+  .btn-primary:disabled { background:#a0aec0; color:#e2e8f0; cursor:not-allowed; }
+  .btn-secondary { background:#ccc; color:black; }
+  .hidden { display:none; }
+  .progress { height:8px; background:#eee; border-radius:4px; margin:10px 0; overflow:hidden; }
+  .progress > div { height:100%; background:#007acc; width:0; transition:width .2s ease; }
+  textarea { width:100%; height:100px; margin-top:8px; padding:6px; border-radius:4px; border:1px solid #ccc; font-family:sans-serif; }
+  .question-block { margin:20px 0; padding:12px; background:#f9f9f9; border-radius:6px; border:1px solid #ddd; }
+  .question-block p { margin:0 0 8px 0; font-weight:bold; }
+  input[type="text"] { width:100%; padding:8px; font-size:14px; border:1px solid #ccc; border-radius:6px; }
+  .radio-group { display:flex; gap:18px; flex-wrap:wrap; margin-top:8px; }
+  .radio-group label { display:flex; align-items:center; gap:6px; font-weight:normal; }
+  .scale-row { display:flex; align-items:center; gap:12px; margin-top:8px; }
+  .scale-row input[type="range"] { flex:1; }
+  .scale-value { min-width:44px; font-weight:700; text-align:right; }
+  .choices { display:flex; gap:14px; margin-top:14px; }
+  .choice-panel {
+    flex:1;
+    padding:18px 14px;
+    border-radius:10px;
+    border:1px solid #ddd;
+    background:#fafafa;
+    text-align:center;
+    user-select:none;
+  }
+  .choice-key {
+    font-size:18px;
+    font-weight:700;
+    color:#475569;
+    letter-spacing:0.08em;
+  }
+  .choice-word {
+    margin-top:10px;
+    font-size:24px;
+    font-weight:700;
+    color:#111827;
+  }
+  .image-container img { cursor:pointer; transition:transform 0.1s, box-shadow 0.1s; }
+  .image-container img:hover { transform:scale(1.05); box-shadow:0 4px 12px rgba(0,0,0,0.2); }
+  .image-container img:active { transform:scale(0.98); }
+  .meta { margin-top:20px; color:#555; font-size:13px; text-align:center; }
+  #trialStatus { font-size:32px; font-weight:600; color:#333; margin-top:24px; }
+  #taskQuestion {
+    text-align:center;
+    font-size:22px;
+    font-weight:600;
+    margin:8px 0 14px;
+    color:#1f2937;
+  }
+  #primeDisplay {
+    margin:20px auto 10px;
+    max-width:700px;
+    min-height:90px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    border:2px dashed #cdd7e1;
+    border-radius:12px;
+    background:#fbfdff;
+    padding:24px;
+    font-size:44px;
+    font-weight:700;
+    color:#1f2937;
+  }
+  .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border:1px solid #ddd; background:#f7f7f7; padding:2px 6px; border-radius:6px; }
+  .image-pair { display:flex; gap:20px; margin:20px 0; justify-content:center; align-items:flex-start; }
+  .image-container { text-align:center; }
+  .image-container img { max-width:200px; max-height:200px; border-radius:8px; border:2px solid #ddd; }
+  .image-label { margin-top:8px; font-weight:bold; color:#333; }
+</style>
+</head>
+<body>
+
+<div class="card" id="screen-splash">
+  <h1>Welcome to the experiment and thank you for participatingǃ</h1>
+  <p> The following task had auditory and visual components. Please find a quiet area and wear headphones for the entire experiment. You will now participate in a task where you need to identify words. You will be presented with a Mandarin Chinese word, either visually or auditorily. Following that you will be presented with an English word. Your job is to pay attention to both, and then respond as quickly as you can when the English word appears. Your job is to identify whether or not that word is a real word.</p>
+  <button class="btn btn-primary" id="splashBtn">Continue</button>
+</div>
+
+<div class="card hidden" id="screen-audiocheck">
+  <h1>Audio Check</h1>
+  <button class="btn btn-primary" id="playAudioCheckBtn">Play Audio</button>
+  <audio id="audioCheckPlayer"></audio>
+
+  <div class="question-block">
+    <p>Play the audio and type the English word you heard:</p>
+    <input type="text" id="audioCheckResponse" style="width:300px; padding:6px;">
+  </div>
+
+  <button class="btn btn-primary" id="audioCheckNextBtn" disabled>Continue</button>
+</div>
+
+<div class="card hidden" id="screen-instructions">
+  <h1>Instructions</h1>
+  <div style="max-width:760px; margin:0 auto; text-align:left; font-size:18px; line-height:1.6; color:#1f2937;">
+    <p>In this task, you will be identifying whether or not the word you see on screen is a real word. You will be presented with a series of a Chinese Mandarin word in either auditory or visual form and then a word. Your job is to pay attention to both, and then respond as quickly as you can when the second word appears. Your job is to identify whether or not that word is a real word.</p>
+    <p>You will be presented with "Word" and "Nonword" options under the word to answer this question. Responses will be taken via keyboard, with F for a "Word" and J for a "Nonword." During each trial, you should focus on the center of the screen and read or listen to all words presented before making a decision about the final word.</p>
+  </div>
+  <br>
+  <button class="btn btn-primary" id="instructionsNextBtn">Continue</button>
+</div>
+
+<div class="card hidden" id="screen-trials">
+  <div class="progress"><div id="progressBar"></div></div>
+  <h1 id="trialTitle">Trial</h1>
+  <div id="primeDisplay">Waiting to start...</div>
+  <audio id="player" preload="auto"></audio>
+  <div class="choices hidden" id="responseChoices" style="margin-top:14px;">
+    <div class="choice-panel" id="leftChoice">
+      <div class="choice-key">F</div>
+      <div class="choice-word">Word</div>
+    </div>
+    <div class="choice-panel" id="rightChoice">
+      <div class="choice-key">J</div>
+      <div class="choice-word">Nonword</div>
+    </div>
+  </div>
+</div>
+
+<div class="card hidden" id="screen-finish">
+  <h1>All Done!</h1>
+  <p>Thank you for participating in this study.</p>
+  <div id="languagePrompt" class="hidden">
+    <p>Please answer the following final demographic question:</p>
+    <div class="question-block">
+      <p><strong>Do you feel equally comfortable speaking Mandarin and English?</strong></p>
+      <div class="radio-group">
+        <label><input type="radio" name="equalComfort" value="Yes"> Yes</label>
+        <label><input type="radio" name="equalComfort" value="No"> No</label>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="languageSubmitBtn">Submit responses</button>
+  </div>
+</div>
+
+<script>
+/* ===========================
+   CONFIG
+=========================== */
+
+/** Google Apps Script endpoint (same as your template) */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxicNUYBcJfTRcGng5ljXwc-rhtp08dra8Bqs_ZEg7WEn_cDHwwzsvm9yIRW2J7Og9t7A/exec";
+const TARGET_SPREADSHEET_ID = "1KD0AW_osM3zSGN2r54kTY-mhjGM3keVjWmJxLik8lQ0";
+const TARGET_SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/1KD0AW_osM3zSGN2r54kTY-mhjGM3keVjWmJxLik8lQ0/edit?gid=0#gid=0";
+
+const CONFIG = {
+  audioBase: "../data/normalized_audio",
+  audioSuffix: ".wav",
+  trialsUrl: "../data/inHerit_priming_trials_trials.csv",
+  attnBase: "../data/audio_attention_wav",
+  attnFileNames: [
+    "Fish.wav", "Flower.wav", "Possum.wav", "Shelf.wav",
+    "Towel.wav",
+  ],
+  attentionEveryNTrials: 40,
+  primeMinDisplayMs: 695,
+  wordPrimeDisplayMs: 629,
+};
+
+let TRIALS = [];
+
+/* ===========================
+   STATE
+=========================== */
+const State = {
+  participantId: null,
+  sessionId: `session-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+  headphoneType: "",
+  trialIndex: 0,
+  targetOnsetTs: null,
+  awaitingChoice: false,
+  attnQueue: [],
+  attnAnswers: [],
+  languageBackground: {
+    equalComfort: "",
+  },
+  rowsLocal: [],
+};
+
+/* ===========================
+   HELPERS
+=========================== */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function shuffleTrialsAvoidSameSource(trials){
+  const groups = new Map();
+  for(const trial of shuffle(trials.slice())){
+    const sourceKey = trial.source_row_id ?? trial.trial_id ?? `${Math.random()}`;
+    if(!groups.has(sourceKey)) groups.set(sourceKey, []);
+    groups.get(sourceKey).push(trial);
+  }
+
+  let lastSource = null;
+  const result = [];
+  while(true){
+    const available = Array.from(groups.values())
+      .filter(group => group.length > 0)
+      .sort((a, b) => b.length - a.length);
+    if(available.length === 0) break;
+
+    const nextGroup = available.find(group => {
+      const trial = group[group.length - 1];
+      return (trial.source_row_id ?? trial.trial_id) !== lastSource;
+    }) || available[0];
+
+    const nextTrial = nextGroup.pop();
+    result.push(nextTrial);
+    lastSource = nextTrial.source_row_id ?? nextTrial.trial_id;
+
+    if(available.length === 1 && nextGroup.length > 0 && lastSource === (nextGroup[nextGroup.length - 1].source_row_id ?? nextGroup[nextGroup.length - 1].trial_id)){
+      result.push(...nextGroup.reverse());
+      break;
+    }
+  }
+
+  return result;
+}
+function nowMs(){ return performance.now(); }
+function randomBoolean(){ return Math.random() > 0.5; }
+function generateParticipantId(){ return String(Math.floor(100000 + Math.random() * 900000)); }
+
+function normalizeLanguage(value){
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if(normalized === "en" || normalized === "english") return "english";
+  return normalized;
+}
+
+function normalizeResponseLabel(value){
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if(normalized === "word") return "word";
+  if(normalized === "nonword") return "nonword";
+  if(normalized === "yes") return "yes";
+  if(normalized === "no") return "no";
+  return normalized;
+}
+
+function randomChoice(values){
+  return values[Math.floor(Math.random() * values.length)];
+}
+
+function sendToGoogleSheet(obj){
+  const payload = {
+    ...obj,
+    spreadsheet_id: TARGET_SPREADSHEET_ID,
+    spreadsheetId: TARGET_SPREADSHEET_ID,
+    target_spreadsheet_id: TARGET_SPREADSHEET_ID,
+    sheet_id: TARGET_SPREADSHEET_ID,
+    spreadsheet_url: TARGET_SPREADSHEET_URL,
+    spreadsheetUrl: TARGET_SPREADSHEET_URL,
+    target_spreadsheet_url: TARGET_SPREADSHEET_URL,
+    source_experiment: "experiment1",
+  };
+
+  console.log("Sending sheet payload", payload);
+
+  const params = new URLSearchParams();
+  for(const [k, v] of Object.entries(payload)){
+    params.append(k, String(v ?? ""));
+  }
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+    body: params.toString(),
+    keepalive: true,
+  })
+  .then(async response => {
+    const text = await response.text();
+    if(!response.ok){
+      console.error("Sheet POST failed", response.status, response.statusText, text);
+      return;
+    }
+    console.log("Sheet POST success", response.status, text);
+  })
+  .catch(err => {
+    console.error("Sheet POST error:", err);
+    if(navigator.sendBeacon){
+      const blob = new Blob([params.toString()], { type: "application/x-www-form-urlencoded;charset=UTF-8" });
+      navigator.sendBeacon(SCRIPT_URL, blob);
+    }
+  });
+}
+
+function show(id){ document.getElementById(id).classList.remove("hidden"); }
+function hide(id){ document.getElementById(id).classList.add("hidden"); }
+
+function currentTrial(){ return TRIALS[State.trialIndex]; }
+function resolveAudioUrl(trial){
+  if(trial.prime_type !== "audio") return "";
+  const audioFile = trial.prime_audio_file || (trial.prime_audio ? `${trial.prime_audio}.wav` : (trial.prime_text ? `${trial.prime_text}.wav` : ""));
+  if(audioFile) {
+    return `${CONFIG.audioBase}/${encodeURIComponent(audioFile)}`;
+  }
+  return trial.audio_url || "";
+}
+
+function sleep(ms){
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function waitForAudioEnd(audioEl){
+  return new Promise((resolve, reject) => {
+    const onEnded = () => { cleanup(); resolve(); };
+    const onError = () => { cleanup(); reject(new Error("Audio playback failed")); };
+    const cleanup = () => {
+      audioEl.removeEventListener("ended", onEnded);
+      audioEl.removeEventListener("error", onError);
+    };
+    audioEl.addEventListener("ended", onEnded);
+    audioEl.addEventListener("error", onError);
+  });
+}
+
+/* ===========================
+   CSV PARSING & TRIAL SETUP
+=========================== */
+function parseCSV(text){
+  const normalizedText = text.replace(/unrelated_pr[\r\n]+ime/g, 'unrelated_prime');
+  const lines = normalizedText.trim().split('\n');
+  if(lines.length < 2) return [];
+  
+  const headerLine = lines[0];
+  const headers = headerLine.split(',').map(h => h.trim());
+  
+  function findColumn(candidates){
+    for(const name of candidates){
+      const idx = headers.findIndex(h => h.toLowerCase() === name.toLowerCase());
+      if(idx !== -1) return idx;
+    }
+    return -1;
+  }
+
+  const trialIdIdx = findColumn(["Trial", "trial", "trial_id"]);
+  const primeIdx = findColumn(["Prime", "prime", "PrimeWord", "prime_word"]);
+  const targetIdx = findColumn(["Target", "target", "TargetWord", "target_word"]);
+  const primeModalityIdx = findColumn(["Prime Modality", "PrimeModality", "prime_modality", "PrimeType"]);
+  const trialTypeIdx = findColumn(["Trial Type", "TrialType", "trial_type"]);
+  const targetLanguageIdx = findColumn(["Target Language", "TargetLanguage", "target_language"]);
+  const englishTargetIdx = findColumn(["english_target"]);
+  const wordTargetIdx = findColumn(["word_target"]);
+  const nonwordTargetIdx = findColumn(["nonword_target"]);
+  const relatedPrimeEnglishIdx = findColumn(["related_prime_english"]);
+  const unrelatedPrimeEnglishIdx = findColumn(["unrelated_prime_english"]);
+  const relatedPrimeFrenchIdx = findColumn(["related_prime_french"]);
+  const unrelatedPrimeFrenchIdx = findColumn(["unrelated_prime_french"]);
+  const relatedPrimeIdx = findColumn(["related_prime"]);
+  const unrelatedPrimeIdx = findColumn(["unrelated_prime"]);
+  const orthographicRelatedIdx = findColumn(["orthographic_related", "orthographicRelated"]);
+  const orthographicUnrelatedIdx = findColumn(["orthographic_unrelated", "orthographicUnrelated"]);
+
+  const hasLegacyColumns = primeIdx !== -1 && targetIdx !== -1 && primeModalityIdx !== -1 && trialTypeIdx !== -1 && targetLanguageIdx !== -1;
+  const hasLexicalDecisionColumns = wordTargetIdx !== -1 && nonwordTargetIdx !== -1 && (relatedPrimeIdx !== -1 || orthographicRelatedIdx !== -1) && (unrelatedPrimeIdx !== -1 || orthographicUnrelatedIdx !== -1);
+
+  if(!hasLegacyColumns && !hasLexicalDecisionColumns){
+    console.error("CSV missing required columns for either the legacy or lexical-decision formats.");
+    return [];
+  }
+  
+  const trials = [];
+  for(let i = 1; i < lines.length; i++){
+    const line = lines[i].trim();
+    if(!line) continue;
+    
+    const cells = line.split(',').map(c => c.trim());
+    if(hasLegacyColumns){
+      const primeText = cells[primeIdx] || "";
+      const targetWord = cells[targetIdx] || "";
+      const primeType = ((cells[primeModalityIdx] || "word").toLowerCase() === "audio") ? "audio" : "word";
+      const trialType = (cells[trialTypeIdx] || "").toLowerCase();
+      const targetLanguage = normalizeLanguage(cells[targetLanguageIdx] || "");
+      const correctResponse = normalizeResponseLabel(targetLanguage);
+
+      if(!primeText || !targetWord) continue;
+
+      const primeAudioFile = `${primeText}.wav`;
+      
+      const customData = {};
+      for(let j = 0; j < headers.length; j++){
+        if(j !== trialIdIdx && j !== primeIdx && j !== targetIdx && j !== primeModalityIdx && j !== trialTypeIdx && j !== targetLanguageIdx){
+          customData[headers[j]] = cells[j] || '';
+        }
+      }
+      
+      const sourceRowId = trialIdIdx !== -1 ? (cells[trialIdIdx] || i) : i;
+      trials.push({
+        trial_id: sourceRowId,
+        source_row_id: sourceRowId,
+        prime_type: primeType,
+        prime_text: primeText,
+        prime_audio_file: primeAudioFile,
+        target_word: targetWord,
+        trial_type: trialType,
+        correct_response: correctResponse,
+        target_language: targetLanguage,
+        ...customData,
+      });
+      continue;
+    }
+
+    const customData = {};
+    for(let j = 0; j < headers.length; j++){
+      if(j !== trialIdIdx && j !== englishTargetIdx && j !== wordTargetIdx && j !== nonwordTargetIdx && j !== relatedPrimeEnglishIdx && j !== unrelatedPrimeEnglishIdx && j !== relatedPrimeFrenchIdx && j !== unrelatedPrimeFrenchIdx && j !== relatedPrimeIdx && j !== unrelatedPrimeIdx && j !== orthographicRelatedIdx && j !== orthographicUnrelatedIdx){
+        customData[headers[j]] = cells[j] || '';
+      }
+    }
+
+    const trialBaseId = trialIdIdx !== -1 ? (cells[trialIdIdx] || i) : i;
+    const targetSpecs = [];
+    if(wordTargetIdx !== -1){
+      targetSpecs.push({ target_word: cells[wordTargetIdx] || "", correct_response: "word", target_label: "word_target" });
+    }
+    if(nonwordTargetIdx !== -1){
+      targetSpecs.push({ target_word: cells[nonwordTargetIdx] || "", correct_response: "nonword", target_label: "nonword_target" });
+    }
+
+    const primeSpecs = [];
+    if(relatedPrimeIdx !== -1 && cells[relatedPrimeIdx]){
+      primeSpecs.push({ prime_key: "related_prime", prime_text: cells[relatedPrimeIdx], prime_type: "word" });
+    }
+    if(unrelatedPrimeIdx !== -1 && cells[unrelatedPrimeIdx]){
+      primeSpecs.push({ prime_key: "unrelated_prime", prime_text: cells[unrelatedPrimeIdx], prime_type: "word" });
+    }
+    if(orthographicRelatedIdx !== -1 && cells[orthographicRelatedIdx]){
+      primeSpecs.push({ prime_key: "orthographic_related", prime_audio: cells[orthographicRelatedIdx], prime_type: "audio" });
+    }
+    if(orthographicUnrelatedIdx !== -1 && cells[orthographicUnrelatedIdx]){
+      primeSpecs.push({ prime_key: "orthographic_unrelated", prime_audio: cells[orthographicUnrelatedIdx], prime_type: "audio" });
+    }
+
+    for(const targetSpec of targetSpecs){
+      if(!targetSpec.target_word) continue;
+      for(const primeSpec of primeSpecs){
+        const primeType = primeSpec.prime_type || "audio";
+        const primeText = primeType === "word" ? primeSpec.prime_text : "";
+        const primeAudioFile = primeType === "audio"
+          ? `${primeSpec.prime_audio}.wav`
+          : "";
+
+        trials.push({
+          trial_id: `${trialBaseId}_${targetSpec.target_label}_${primeSpec.prime_key}_${primeType}`,
+          source_row_id: trialBaseId,
+          prime_type: primeType,
+          prime_text: primeText,
+          prime_audio_file: primeAudioFile,
+          target_word: targetSpec.target_word,
+          target_label: targetSpec.target_label,
+          prime_key: primeSpec.prime_key,
+          trial_type: targetSpec.correct_response,
+          correct_response: targetSpec.correct_response,
+          target_language: targetSpec.correct_response,
+          ...customData,
+        });
+      }
+    }
+  }
+
+  const shuffled = shuffle(trials.slice());
+  if(shuffled.length > 160) return shuffled.slice(0, 160);
+  if(shuffled.length < 160){
+    console.warn(`Generated ${shuffled.length} trials; expected 160. Check CSV coverage of the 8 requested conditions.`);
+  }
+  return shuffled;
+}
+
+async function loadTrialsFromCSV(){
+  try {
+    const response = await fetch(CONFIG.trialsUrl);
+    if(!response.ok) throw new Error(`Failed to load CSV: ${response.statusText}`);
+    
+    const csvText = await response.text();
+    TRIALS = parseCSV(csvText);
+    
+    if(TRIALS.length === 0){
+      alert("No valid trials found in CSV file. Check the file format and column names.");
+      return false;
+    }
+    
+    console.log(`Loaded ${TRIALS.length} trials from CSV`);
+    return true;
+  } catch (err) {
+    console.error('CSV load error:', err);
+    alert("Failed to load trials from CSV file. Check the browser console for details.");
+    return false;
+  }
+}
+
+/* ===========================
+  SPLASH
+=========================== */
+const splashBtn = document.getElementById('splashBtn');
+
+splashBtn.onclick = () => {
+  State.participantId = generateParticipantId();
+
+  splashBtn.disabled = true;
+  splashBtn.textContent = "Loading trials...";
+
+  loadTrialsFromCSV().then(success => {
+    if(success){
+      hide("screen-splash");
+      prepareAttentionQueue();
+      showAudioAttentionCheck(() => showInstructions());
+    }
+    splashBtn.disabled = false;
+    splashBtn.textContent = "Continue";
+  });
+};
+
+/* ===========================
+   ATTENTION CHECKS
+=========================== */
+function prepareAttentionQueue(){
+  const urls = CONFIG.attnFileNames.map(filename => `${CONFIG.attnBase}/${filename}`);
+  State.attnQueue = shuffle(urls);
+}
+function nextAttentionAudio(){
+  if(State.attnQueue.length===0) prepareAttentionQueue();
+  return State.attnQueue.shift();
+}
+
+function showAudioAttentionCheck(onContinue){
+  const card = document.getElementById('screen-audiocheck');
+  const playBtn = document.getElementById('playAudioCheckBtn');
+  const audio   = document.getElementById('audioCheckPlayer');
+  const input   = document.getElementById('audioCheckResponse');
+  const nextBtn = document.getElementById('audioCheckNextBtn');
+
+  input.value = "";
+  nextBtn.disabled = true;
+
+  playBtn.disabled = false;
+  playBtn.textContent = "Play Audio";
+
+  audio.src = nextAttentionAudio();
+  audio.currentTime = 0;
+
+  playBtn.onclick = async () => {
+    try {
+      playBtn.disabled = true;
+      playBtn.textContent = "Playing...";
+      await audio.play();
+    } catch {
+      alert("Please check your browser audio permissions.");
+      playBtn.disabled = false;
+      playBtn.textContent = "Play Audio";
+    }
+  };
+
+  audio.onended = () => {
+    playBtn.textContent = "Audio finished";
+    playBtn.disabled = true;
+  };
+
+  input.oninput = () => { nextBtn.disabled = !input.value.trim(); };
+
+  nextBtn.onclick = () => {
+    const ans = input.value.trim();
+    if(!ans){ alert("Please type your answer before continuing."); return; }
+    State.attnAnswers.push(ans);
+
+    sendToGoogleSheet({
+      participant_id: State.participantId,
+      block: "AttentionCheck",
+      attention_index: State.attnAnswers.length,
+      attention_audio: audio.src,
+      attention_response: ans,
+      headphone_type: State.headphoneType,
+      timestamp_iso: new Date().toISOString(),
+    });
+
+    card.classList.add('hidden');
+    onContinue && onContinue();
+  };
+
+  card.classList.remove('hidden');
+}
+
+/* ===========================
+   INSTRUCTIONS SCREEN
+=========================== */
+function showInstructions(){
+  const instructionsNextBtn = document.getElementById('instructionsNextBtn');
+  
+  instructionsNextBtn.onclick = () => {
+    hide("screen-instructions");
+    startTrials();
+  };
+  
+  show("screen-instructions");
+}
+
+/* ===========================
+  TRIALS: SEMANTIC PRIMING
+=========================== */
+const screenTrials = document.getElementById("screen-trials");
+const progressBar = document.getElementById("progressBar");
+const trialTitle  = document.getElementById("trialTitle");
+const primeDisplay = document.getElementById("primeDisplay");
+const player      = document.getElementById("player");
+const responseChoices = document.getElementById("responseChoices");
+let trialRenderToken = 0;
+let currentLeftResponse = "word";
+let currentRightResponse = "nonword";
+
+function startTrials(){
+  TRIALS = shuffle(TRIALS);
+
+  show("screen-trials");
+  State.trialIndex = 0;
+  loadTrial();
+}
+
+function setChoiceEnabled(enabled){
+  responseChoices.style.pointerEvents = enabled ? "auto" : "none";
+}
+
+function setChoiceVisible(visible){
+  if(visible) responseChoices.classList.remove("hidden");
+  else responseChoices.classList.add("hidden");
+}
+
+function updateResponseMappingForTrial(){
+  currentLeftResponse = "word";
+  currentRightResponse = "nonword";
+}
+
+function updateProgress(){
+  const total = TRIALS.length;
+  const done = State.trialIndex;
+  progressBar.style.width = `${Math.round((done/total)*100)}%`;
+  trialTitle.textContent = `Trial ${Math.min(done+1,total)} of ${total}`;
+}
+
+function loadTrial(){
+  const t = currentTrial();
+  if(!t){ finishStudy(); return; }
+
+  const thisToken = ++trialRenderToken;
+
+  updateProgress();
+  State.targetOnsetTs = null;
+  State.awaitingChoice = false;
+
+  const audioUrl = resolveAudioUrl(t);
+  if(audioUrl){
+    player.src = audioUrl;
+  } else {
+    player.removeAttribute("src");
+    player.load();
+  }
+  player.currentTime = 0;
+
+  updateResponseMappingForTrial();
+
+  setChoiceVisible(false);
+  setChoiceEnabled(false);
+
+  runTimedTrialSequence(t, thisToken);
+}
+
+async function runTimedTrialSequence(trial, token){
+  primeDisplay.textContent = "+";
+  await sleep(600);
+  if(token !== trialRenderToken) return;
+
+  const primeStart = nowMs();
+  if(player.src){
+    primeDisplay.textContent = "🔊";
+    console.log("Attempting prime audio:", player.src);
+    try {
+      player.currentTime = 0;
+      await player.play();
+      await waitForAudioEnd(player);
+      const elapsedMs = nowMs() - primeStart;
+      if(elapsedMs < CONFIG.primeMinDisplayMs){
+        await sleep(CONFIG.primeMinDisplayMs - elapsedMs);
+      }
+    } catch (e) {
+      console.error("Prime audio playback failed", e, player.src);
+      primeDisplay.textContent = trial.prime_text || "";
+      await sleep(CONFIG.wordPrimeDisplayMs);
+    }
+  } else {
+    primeDisplay.textContent = trial.prime_text;
+    await sleep(CONFIG.wordPrimeDisplayMs);
+  }
+  if(token !== trialRenderToken) return;
+
+  primeDisplay.textContent = "";
+  await sleep(400);
+  if(token !== trialRenderToken) return;
+
+  primeDisplay.textContent = trial.target_word;
+  State.targetOnsetTs = nowMs();
+  await sleep(100);
+  if(token !== trialRenderToken) return;
+
+  State.awaitingChoice = true;
+  setChoiceVisible(true);
+  setChoiceEnabled(true);
+}
+
+function recordChoice(choiceSide){
+  if(!State.awaitingChoice) return;
+
+  const t = currentTrial();
+  const clickTs = nowMs();
+  const rt_ms = Math.round(clickTs - (State.targetOnsetTs ?? clickTs));
+
+  const response = (choiceSide === "left") ? currentLeftResponse : currentRightResponse;
+  const is_correct = response === (t.correct_response || "");
+
+  const row = {
+    participant_id: State.participantId,
+    block: "Trials",
+    trial_index: State.trialIndex + 1,
+    trial_code: t.trial_id ?? "",
+    trial_id: t.trial_id ?? "",
+    prime_type: t.prime_type ?? "",
+    prime_text: t.prime_text ?? "",
+    prime_audio_file: t.prime_audio_file ?? "",
+    audio_url: t.prime_type === "audio" ? player.src : "",
+    target_word: t.target_word ?? "",
+    trial_type: t.trial_type ?? "",
+    correct_response: t.correct_response ?? "",
+    left_response: currentLeftResponse,
+    right_response: currentRightResponse,
+    choice: response,
+    accuracy: is_correct ? "correct" : "incorrect",
+    is_correct: is_correct ? "yes" : "no",
+    reaction_time_ms: rt_ms,
+    headphone_type: State.headphoneType,
+    timestamp_iso: new Date().toISOString(),
+  };
+  
+  for(const [key, value] of Object.entries(t)){
+    if(!row.hasOwnProperty(key)){
+      row[key] = value ?? "";
+    }
+  }
+
+  State.rowsLocal.push(row);
+  sendToGoogleSheet(row);
+
+  State.awaitingChoice = false;
+  setChoiceVisible(false);
+  setChoiceEnabled(false);
+  primeDisplay.textContent = "";
+
+  const nextIndex = State.trialIndex + 1;
+  const needsCheck = (CONFIG.attentionEveryNTrials > 0) && (nextIndex % CONFIG.attentionEveryNTrials === 0) && (nextIndex < TRIALS.length);
+
+  State.trialIndex += 1;
+
+  if(needsCheck){
+    setTimeout(() => {
+      hide("screen-trials");
+      showAudioAttentionCheck(() => {
+        show("screen-trials");
+        loadTrial();
+      });
+    }, 2000);
+  } else {
+    setTimeout(loadTrial, 2000);
+  }
+}
+
+// Keyboard shortcuts (F/J for left/right choice)
+document.addEventListener("keydown", (e) => {
+  if(screenTrials.classList.contains("hidden")) return;
+  if(!State.awaitingChoice) return;
+  const k = e.key.toLowerCase();
+  if(k === "f") recordChoice("left");
+  if(k === "j") recordChoice("right");
+});
+
+/* ===========================
+   FINAL SUBMISSION
+=========================== */
+function finishStudy(){
+  hide("screen-trials");
+  const languageSubmitBtn = document.getElementById("languageSubmitBtn");
+
+  languageSubmitBtn.onclick = () => {
+    const equalComfortChoice = document.querySelector('input[name="equalComfort"]:checked');
+
+    if(!equalComfortChoice){
+      alert("Please answer the demographic question before submitting.");
+      return;
+    }
+
+    State.languageBackground = {
+      equalComfort: equalComfortChoice.value,
+    };
+
+    const out = {
+      participant_id: State.participantId,
+      block: "Final",
+      headphone_type: State.headphoneType || "",
+      equal_comfort_mandarin_english: equalComfortChoice.value,
+      timestamp_iso: new Date().toISOString(),
+    };
+    for(let i=0;i<State.attnAnswers.length;i++){
+      out[`attention_check_${i+1}`] = State.attnAnswers[i] || "";
+    }
+    sendToGoogleSheet(out);
+
+    document.getElementById("languagePrompt").classList.add("hidden");
+    show("screen-finish");
+  };
+
+  document.getElementById("languagePrompt").classList.remove("hidden");
+  show("screen-finish");
+}
+</script>
+
+</body>
+</html>
